@@ -1,0 +1,96 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>InterviewCoach</title>
+<style>
+:root{--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--bg:#f8fafc;--acc:#4f46e5;--ok:#16a34a;--warn:#d97706;--bad:#dc2626}
+*{box-sizing:border-box}body{margin:0;font:15px/1.55 system-ui,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:#fff;border-bottom:1px solid var(--line);padding:12px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0}nav{display:flex;gap:6px;margin-left:auto}
+nav button{border:0;background:none;padding:7px 12px;border-radius:8px;cursor:pointer;color:var(--mut);font:inherit}nav button.on{background:#eef2ff;color:var(--acc);font-weight:600}
+main{max-width:860px;margin:20px auto;padding:0 16px}.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px}
+h2{font-size:16px;margin:0 0 8px}.sub{color:var(--mut);font-size:13px}.hide{display:none!important}
+label{display:block;font-weight:600;font-size:13px;margin:12px 0 4px}input,textarea,select{width:100%;padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;background:#fff}
+textarea{min-height:130px;resize:vertical}.row{display:grid;grid-template-columns:2fr 1fr;gap:12px}
+.b{border:1px solid #cbd5e1;background:#fff;padding:9px 16px;border-radius:8px;cursor:pointer;font:inherit}.b.p{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}.b:disabled{opacity:.5;cursor:default}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}.msg{margin-top:8px;font-size:13px}.msg.e{color:var(--bad)}
+.chip{display:inline-block;margin:2px 4px 2px 0;padding:2px 9px;border:1px solid var(--line);border-radius:99px;font-size:12px;background:#f1f5f9}
+.q{font-size:18px;font-weight:600;line-height:1.4}.kind{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);font-weight:700}
+.bar{display:grid;grid-template-columns:190px 1fr 36px;gap:8px;align-items:center;margin:5px 0;font-size:13px}.bar i{display:block;height:8px;border-radius:5px;background:#e2e8f0;overflow:hidden}.bar b{display:block;height:100%}
+.big{font-size:34px;font-weight:800}.tip{margin:4px 0;padding-left:2px}.flag{color:#92400e;background:#fffbeb;border:1px solid #fde68a;padding:6px 10px;border-radius:8px;margin:4px 0;font-size:13px}
+ul{margin:4px 0 4px 18px;padding:0}.prog{height:6px;background:#e2e8f0;border-radius:4px;margin-bottom:12px}.prog b{display:block;height:100%;background:var(--acc);border-radius:4px}
+@media(max-width:600px){.row{grid-template-columns:1fr}.bar{grid-template-columns:130px 1fr 32px}}
+</style></head><body>
+<header><h1>🎤 InterviewCoach</h1><span class="sub">Practice with questions built from your own résumé</span>
+<nav><button class="on" data-t="iv">Interview</button><button data-t="pr">Progress</button></nav></header>
+<main>
+<section id="t-iv">
+ <div class="card" id="s-up"><h2>1 · Upload your résumé</h2>
+  <div class="sub">.docx, text-based .pdf or .txt. Needs a Projects or Experience section. Parsed on the server, stored under a private random key from this browser; you can delete it any time.</div>
+  <div class="btns"><label class="b p" style="margin:0;cursor:pointer">Choose résumé<input id="file" type="file" accept=".docx,.pdf,.txt,.md" style="display:none"></label><span class="sub" id="fname"></span></div>
+  <div class="msg" id="upmsg"></div><div id="prof" class="hide" style="margin-top:10px"></div></div>
+ <div class="card hide" id="s-setup"><h2>2 · Set up your interview</h2>
+  <div class="row"><div><label style="margin-top:0">Role</label><input id="role" value="Software Engineer Intern"></div>
+  <div><label style="margin-top:0">Questions</label><select id="n"><option>4</option><option selected>6</option><option>8</option><option>10</option></select></div></div>
+  <label>Job description (optional, adds role-specific and gap questions)</label><textarea id="jd" placeholder="Paste the job description…"></textarea>
+  <div class="btns"><button class="b p" id="start">Start interview</button><button class="b" id="wipe">Delete my data</button></div><div class="msg" id="smsg"></div></div>
+ <div class="card hide" id="s-q">
+  <div class="prog"><b id="pbar" style="width:0"></b></div><div class="kind" id="qkind"></div><div class="q" id="qtext"></div>
+  <textarea id="ans" placeholder="Type your answer, or press 🎙 and speak it…" style="margin-top:12px"></textarea>
+  <div class="btns"><button class="b" id="mic">🎙 Speak</button><span class="sub" id="wc">0 words</span><span class="sub" id="timer"></span>
+   <button class="b p" id="submit" style="margin-left:auto">Get feedback</button></div><div class="msg" id="qmsg"></div></div>
+ <div class="card hide" id="s-fb"></div>
+ <div class="card hide" id="s-sum"></div>
+</section>
+<section id="t-pr" class="hide"><div class="card"><h2>Your progress</h2><div id="hist" class="sub">No finished interviews yet.</div></div></section>
+</main>
+<script>
+const $=s=>document.querySelector(s);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let TOK=localStorage.getItem('ic.token');if(!TOK||!/^[a-f0-9]{32}$/.test(TOK)){TOK=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('ic.token',TOK)}
+async function api(url,opt={}){const r=await fetch(url,{...opt,headers:{'X-Token':TOK,...(opt.json?{'Content-Type':'application/json'}:{}),...(opt.headers||{})},body:opt.json?JSON.stringify(opt.json):opt.body});
+  if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(typeof j.detail==='string'?j.detail:'Something went wrong — check your input')}return r.json()}
+const DIMS={structure:'Clear structure',specificity:'Specific details & numbers',ownership:'Your own contribution',length:'Right length',clarity:'Clear wording',grounding:'Backed by your résumé',relevance:'Answers the question'};
+const col=v=>v>=75?'var(--ok)':v>=50?'var(--warn)':'var(--bad)';
+const bars=d=>Object.entries(d).map(([k,v])=>`<div class="bar"><span>${DIMS[k]||k}</span><i><b style="width:${v}%;background:${col(v)}"></b></i><span>${v}</span></div>`).join('');
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  $('#t-iv').classList.toggle('hide',b.dataset.t!=='iv');$('#t-pr').classList.toggle('hide',b.dataset.t!=='pr');if(b.dataset.t==='pr')loadHist()});
+function showProf(p){if(p.empty)return;$('#prof').classList.remove('hide');$('#s-setup').classList.remove('hide');
+  $('#prof').innerHTML=`<b>Found:</b> ${esc((p.projects||[]).join(' · ')||'no projects')}${p.experience?.length?` · ${esc(p.experience.join(' · '))}`:''}<div style="margin-top:6px">${p.skills.map(s=>`<span class="chip">${esc(s)}</span>`).join('')}</div>${(p.warnings||[]).length?`<ul class="sub">${p.warnings.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}`}
+$('#file').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('#fname').textContent=f.name;const m=$('#upmsg');m.className='msg';m.textContent='Reading…';
+  try{showProf(await api('/api/resume?filename='+encodeURIComponent(f.name),{method:'POST',body:await f.arrayBuffer()}));m.textContent=''}catch(x){m.className='msg e';m.textContent=x.message}};
+let SID=null,QS=[],I=0,t0=0,tick=null,rec=null;
+$('#start').onclick=async()=>{const m=$('#smsg');m.className='msg';m.textContent='';
+  try{const d=await api('/api/session',{method:'POST',json:{role:$('#role').value,jd:$('#jd').value,n:+$('#n').value}});SID=d.session_id;QS=d.questions;I=0;
+   ['#s-up','#s-setup','#s-sum','#s-fb'].forEach(s=>$(s).classList.add('hide'));$('#s-q').classList.remove('hide');ask()}catch(x){m.className='msg e';m.textContent=x.message}};
+function ask(){const q=QS[I];$('#qkind').textContent=`Question ${I+1} of ${QS.length} · ${q.kind}`;$('#qtext').textContent=q.text;$('#ans').value='';$('#wc').textContent='0 words';
+  $('#pbar').style.width=(100*I/QS.length)+'%';$('#s-fb').classList.add('hide');$('#s-q').classList.remove('hide');$('#qmsg').textContent='';$('#submit').disabled=false;
+  t0=Date.now();clearInterval(tick);tick=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);$('#timer').textContent=`⏱ ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`},1000)}
+$('#ans').oninput=()=>{const n=($('#ans').value.trim().match(/\S+/g)||[]).length;$('#wc').textContent=n+' words'};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)$('#mic').classList.add('hide');
+$('#mic').onclick=()=>{if(rec){rec.stop();return}rec=new SR();rec.continuous=true;rec.interimResults=false;rec.lang='en-IN';const base=$('#ans').value;let txt='';
+  rec.onresult=e=>{txt='';for(const r of e.results)txt+=r[0].transcript+' ';$('#ans').value=(base?base+' ':'')+txt.trim();$('#ans').oninput()};
+  rec.onend=()=>{rec=null;$('#mic').textContent='🎙 Speak'};rec.onerror=()=>{};rec.start();$('#mic').textContent='⏹ Stop'};
+$('#submit').onclick=async()=>{if(rec)rec.stop();const a=$('#ans').value.trim();if(!a){$('#qmsg').className='msg e';$('#qmsg').textContent='Write or speak an answer first.';return}
+  $('#submit').disabled=true;clearInterval(tick);
+  try{const r=await api('/api/answer',{method:'POST',json:{session_id:SID,qid:QS[I].id,answer:a}});feedback(r)}catch(x){$('#qmsg').className='msg e';$('#qmsg').textContent=x.message;$('#submit').disabled=false}};
+function feedback(r){const last=I===QS.length-1;$('#s-q').classList.add('hide');const c=$('#s-fb');c.classList.remove('hide');
+  c.innerHTML=`<div style="display:flex;gap:18px;align-items:center"><div><div class="big" style="color:${col(r.overall)}">${r.overall}</div><div class="sub">this answer · ${r.words} words</div></div><div style="flex:1">${bars(r.dims)}</div></div>
+  ${r.good.length?`<h2 style="margin-top:14px">What worked</h2>${r.good.map(g=>`<div class="tip">✅ ${esc(g)}</div>`).join('')}`:''}
+  ${r.tips.length?`<h2 style="margin-top:14px">Improve</h2>${r.tips.map(g=>`<div class="tip">➜ ${esc(g)}</div>`).join('')}`:''}
+  ${r.flags.map(f=>`<div class="flag">⚠ ${esc(f)}</div>`).join('')}
+  <h2 style="margin-top:14px">A stronger answer follows this skeleton</h2><ul>${r.skeleton.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>
+  ${r.coach?`<h2 style="margin-top:14px">AI coach</h2><div class="tip">${esc(r.coach.critique)}</div><div class="tip"><b>Stronger version:</b> ${esc(r.coach.stronger_version)}</div><div class="tip"><b>Likely follow-up:</b> ${esc(r.coach.follow_up)}</div>`:''}
+  <div class="btns"><button class="b p" id="next">${last?'Finish & see summary':'Next question'}</button><button class="b" id="retry">Try this question again</button></div>`;
+  $('#next').onclick=()=>{if(last)finish();else{I++;ask()}};$('#retry').onclick=()=>{c.classList.add('hide');$('#s-q').classList.remove('hide');$('#submit').disabled=false;t0=Date.now();tick=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);$('#timer').textContent=`⏱ ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`},1000)}}
+async function finish(){try{const s=await api('/api/finish',{method:'POST',json:{session_id:SID}});$('#s-fb').classList.add('hide');const c=$('#s-sum');c.classList.remove('hide');
+  c.innerHTML=`<h2>Interview summary</h2><div class="big" style="color:${col(s.overall)}">${s.overall}<span class="sub"> / 100 · ${s.answered} of ${s.total} answered</span></div>${bars(s.dims)}
+   <h2 style="margin-top:14px">Work on this first: ${esc(s.weakest_label)}</h2>${s.focus.map(f=>`<div class="tip">➜ ${esc(f)}</div>`).join('')}
+   <h2 style="margin-top:14px">Per question</h2>${s.per_question.map(p=>`<div class="bar" style="grid-template-columns:1fr 36px"><span>${esc(p.q)}</span><b style="color:${col(p.overall)}">${p.overall}</b></div>`).join('')}
+   <div class="btns"><button class="b p" onclick="location.reload()">Practise again</button></div>`}catch(x){alert(x.message)}}
+async function loadHist(){const d=await api('/api/history');const h=d.sessions;if(!h.length)return;
+  const W=700,H=180,p=28,x=i=>p+(h.length>1?i*(W-2*p)/(h.length-1):(W-2*p)/2),y=v=>H-p-(v/100)*(H-2*p);
+  $('#hist').innerHTML=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px"><g stroke="#e2e8f0">${[0,50,100].map(v=>`<line x1="${p}" x2="${W-p}" y1="${y(v)}" y2="${y(v)}"/>`).join('')}</g>
+   <polyline fill="none" stroke="#4f46e5" stroke-width="2.5" points="${h.map((s,i)=>x(i)+','+y(s.overall)).join(' ')}"/>${h.map((s,i)=>`<circle cx="${x(i)}" cy="${y(s.overall)}" r="4" fill="#4f46e5"><title>${esc(s.date)}: ${s.overall}</title></circle>`).join('')}
+   <text x="4" y="${y(100)+4}" font-size="10" fill="#64748b">100</text><text x="4" y="${y(0)+4}" font-size="10" fill="#64748b">0</text></svg>
+   <table style="width:100%;border-collapse:collapse;margin-top:8px"><tr class="sub"><th align=left>Date</th><th align=left>Role</th><th>Answered</th><th>Score</th></tr>${h.slice().reverse().map(s=>`<tr><td>${esc(s.date)}</td><td>${esc(s.role)}</td><td align=center>${s.answered}/${s.total}</td><td align=center><b style="color:${col(s.overall)}">${s.overall}</b></td></tr>`).join('')}</table>`}
+$('#wipe').onclick=async()=>{if(!confirm('Delete your résumé data and all interview history?'))return;await api('/api/data',{method:'DELETE'});location.reload()};
+(async()=>{try{showProf(await api('/api/profile'))}catch{}})();
+</script></body></html>
